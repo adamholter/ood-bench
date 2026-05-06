@@ -1,0 +1,1607 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ood-bench · model robustness on out-of-distribution input</title>
+<link rel="icon" href="assets/generated/ood-mark.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --void: #0B0D10;
+  --bone: #ECE7DD;
+  --paper: #F6F3EC;
+  --ink: #14171C;
+  --mute: #9A958C;
+  --line: #D6D0C4;
+  --signal: #4FB3A9;
+  --signal-soft: #C7E5E1;
+  --corrupt: #C8333A;
+  --corrupt-soft: #F1D4D6;
+  --warn: #D9A441;
+
+  --display: 'Fraunces', Georgia, serif;
+  --mono: 'JetBrains Mono', ui-monospace, Menlo, monospace;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--bone);
+  color: var(--ink);
+  font-family: var(--mono);
+  font-size: 14px;
+  -webkit-font-smoothing: antialiased;
+  line-height: 1.5;
+}
+
+a { color: var(--ink); }
+
+/* ───── Header ───── */
+.head {
+  background: var(--void);
+  color: var(--bone);
+  padding: 18px 28px;
+  border-bottom: 1px solid var(--void);
+}
+.head-inner {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  max-width: 1400px;
+  margin: 0 auto;
+}
+.head-logo {
+  width: 42px;
+  height: 42px;
+  flex-shrink: 0;
+  border: 1px solid rgba(236, 231, 221, 0.35);
+  border-radius: 50%;
+  overflow: hidden;
+  background: var(--bone);
+}
+.head-logo img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+}
+.head-title {
+  font-family: var(--display);
+  font-size: 26px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  font-feature-settings: "ss01";
+}
+.head-tag {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--mute);
+  font-style: italic;
+  letter-spacing: 0.02em;
+}
+.head-link {
+  color: var(--bone);
+  text-decoration: none;
+  border: 1px solid rgba(236, 231, 221, 0.28);
+  border-radius: 3px;
+  padding: 7px 10px;
+  font-size: 11px;
+  font-style: normal;
+}
+
+/* ───── Layout ───── */
+.wrap {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 28px;
+  display: grid;
+  grid-template-columns: minmax(0, 380px) 1fr;
+  gap: 28px;
+  align-items: start;
+}
+@media (max-width: 980px) {
+  .wrap { grid-template-columns: 1fr; }
+}
+
+.card {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 20px;
+  margin-bottom: 18px;
+}
+
+.ood-specimen {
+  padding: 0;
+  overflow: hidden;
+  background: var(--void);
+  color: var(--bone);
+}
+.ood-specimen .visual {
+  min-height: 260px;
+  background:
+    linear-gradient(90deg, rgba(11,13,16,0.94) 0%, rgba(11,13,16,0.72) 42%, rgba(11,13,16,0.15) 100%),
+    url('assets/generated/ood-hero.png') center right / cover no-repeat;
+  display: flex;
+  align-items: flex-end;
+  padding: 24px;
+}
+.ood-specimen h1 {
+  font-family: var(--display);
+  font-size: clamp(42px, 6vw, 72px);
+  font-weight: 400;
+  line-height: 0.94;
+  letter-spacing: -0.03em;
+  margin: 0 0 10px;
+}
+.ood-specimen h1 em {
+  color: var(--signal);
+  font-style: italic;
+}
+.ood-specimen p {
+  max-width: 520px;
+  margin: 0;
+  color: rgba(236, 231, 221, 0.76);
+  font-size: 12px;
+}
+.ood-specimen .strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-top: 1px solid rgba(236, 231, 221, 0.18);
+  background:
+    linear-gradient(rgba(246,243,236,0.9), rgba(246,243,236,0.9)),
+    url('assets/generated/ood-texture.png') center / cover no-repeat;
+  color: var(--ink);
+}
+.ood-specimen .strip div {
+  min-width: 0;
+  padding: 12px 14px;
+  border-right: 1px solid rgba(20, 23, 28, 0.14);
+}
+.ood-specimen .strip div:last-child { border-right: 0; }
+.ood-specimen .strip b {
+  display: block;
+  font-family: var(--display);
+  font-size: 18px;
+  font-weight: 500;
+}
+.ood-specimen .strip span {
+  display: block;
+  color: var(--mute);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+@media (max-width: 640px) {
+  .ood-specimen .visual { min-height: 220px; padding: 18px; }
+  .ood-specimen .strip { grid-template-columns: 1fr; }
+  .ood-specimen .strip div { border-right: 0; border-bottom: 1px solid rgba(20, 23, 28, 0.14); }
+}
+
+.card h2 {
+  font-family: var(--display);
+  font-weight: 500;
+  font-size: 18px;
+  margin: 0 0 14px;
+  letter-spacing: -0.01em;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.card h3 {
+  font-family: var(--display);
+  font-weight: 500;
+  font-size: 14px;
+  margin: 16px 0 8px;
+  color: var(--ink);
+  letter-spacing: 0;
+}
+
+.card .label {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--mute);
+  margin-bottom: 4px;
+  display: block;
+}
+
+.input,
+.textarea,
+.select {
+  width: 100%;
+  font-family: var(--mono);
+  font-size: 13px;
+  padding: 8px 10px;
+  background: #fff;
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  outline: none;
+  resize: vertical;
+}
+
+.input:focus,
+.textarea:focus,
+.select:focus {
+  border-color: var(--signal);
+  box-shadow: 0 0 0 2px var(--signal-soft);
+}
+
+.textarea {
+  font-size: 12px;
+  line-height: 1.4;
+  min-height: 60px;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.field {
+  margin-bottom: 12px;
+}
+
+.checks {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 4px;
+}
+.check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  cursor: pointer;
+  user-select: none;
+  padding: 4px 6px;
+  border-radius: 3px;
+}
+.check:hover { background: rgba(0,0,0,0.04); }
+.check input { cursor: pointer; }
+.check span.id { color: var(--mute); font-size: 11px; }
+
+.btn {
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 500;
+  padding: 9px 16px;
+  border: 1px solid var(--ink);
+  background: var(--ink);
+  color: var(--bone);
+  border-radius: 3px;
+  cursor: pointer;
+  transition: opacity 0.15s;
+}
+.btn:hover { opacity: 0.85; }
+.btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+.btn-secondary {
+  background: transparent;
+  color: var(--ink);
+}
+
+.btn-signal {
+  background: var(--signal);
+  border-color: var(--signal);
+  color: var(--void);
+}
+
+.btn-large {
+  width: 100%;
+  padding: 14px;
+  font-size: 15px;
+  letter-spacing: 0.02em;
+}
+
+.collapse-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+  user-select: none;
+}
+.collapse-head .chev::before { content: '▾'; color: var(--mute); }
+.collapse-head.collapsed .chev::before { content: '▸'; }
+.collapse-body { margin-top: 12px; }
+.collapse-head.collapsed + .collapse-body { display: none; }
+
+/* ───── Test category cards ───── */
+.test-cards { display: flex; flex-direction: column; gap: 8px; }
+.test-card {
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  background: #fff;
+  padding: 10px 12px;
+}
+.test-card.disabled { opacity: 0.5; }
+.test-card-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  user-select: none;
+}
+.test-card-name {
+  font-weight: 500;
+  font-size: 13px;
+  flex: 1;
+}
+.test-card-desc {
+  font-size: 11px;
+  color: var(--mute);
+  margin-top: 2px;
+  margin-left: 24px;
+}
+.test-card-params {
+  margin-top: 10px;
+  display: none;
+  font-size: 12px;
+}
+.test-card.expanded .test-card-params { display: block; }
+.test-card .param-row {
+  display: grid;
+  grid-template-columns: 110px 1fr;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 6px;
+}
+.test-card .param-row label {
+  font-size: 11px;
+  color: var(--mute);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.test-card .param-row input,
+.test-card .param-row select {
+  font-family: var(--mono);
+  font-size: 12px;
+  padding: 4px 6px;
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  outline: none;
+  width: 100%;
+  background: var(--paper);
+}
+
+/* ───── Results matrix ───── */
+.matrix-wrap { overflow-x: auto; }
+.matrix {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 12px;
+  background: #fff;
+}
+.matrix th, .matrix td {
+  border: 1px solid var(--line);
+  padding: 8px;
+  text-align: center;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+.matrix th {
+  background: var(--paper);
+  font-weight: 500;
+  font-family: var(--display);
+  font-size: 13px;
+  letter-spacing: -0.01em;
+}
+.matrix td.model {
+  text-align: left;
+  font-family: var(--mono);
+  font-size: 11px;
+  background: var(--paper);
+  font-weight: 500;
+  padding: 6px 10px;
+  white-space: nowrap;
+}
+.matrix td.cell {
+  cursor: pointer;
+  position: relative;
+  font-weight: 500;
+  font-family: var(--display);
+  font-size: 16px;
+  min-width: 70px;
+  height: 50px;
+}
+.matrix td.cell:hover { outline: 2px solid var(--ink); outline-offset: -2px; }
+.matrix td.cell.empty { background: #fafafa; color: var(--mute); }
+.matrix td.cell .sub {
+  display: block;
+  font-family: var(--mono);
+  font-size: 9px;
+  color: rgba(0,0,0,0.55);
+  font-weight: 400;
+  margin-top: 2px;
+}
+
+.score-bg-corrupt { background: #FAD9DB; color: var(--corrupt); }
+.score-bg-warn { background: #F8E7C8; color: #8C6717; }
+.score-bg-mute { background: #ECE7DD; color: #6B675F; }
+.score-bg-signal { background: #C7E5E1; color: #1F5E58; }
+.score-bg-strong { background: #A8D6CF; color: #1A4A45; }
+
+/* ───── Modal / detail viewer ───── */
+.modal-bg {
+  position: fixed; inset: 0;
+  background: rgba(11, 13, 16, 0.6);
+  display: none;
+  align-items: flex-start;
+  justify-content: center;
+  z-index: 100;
+  padding: 40px 20px;
+  overflow-y: auto;
+}
+.modal-bg.open { display: flex; }
+.modal {
+  background: var(--paper);
+  width: 100%;
+  max-width: 900px;
+  border-radius: 4px;
+  padding: 24px;
+  border: 1px solid var(--line);
+}
+.modal h3 {
+  font-family: var(--display);
+  font-weight: 500;
+  font-size: 18px;
+  margin: 0 0 14px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.modal .close {
+  background: none;
+  border: none;
+  font-size: 22px;
+  cursor: pointer;
+  color: var(--mute);
+}
+.attempt {
+  border: 1px solid var(--line);
+  background: #fff;
+  border-radius: 3px;
+  padding: 12px;
+  margin-bottom: 10px;
+}
+.attempt-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 11px;
+  color: var(--mute);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-bottom: 8px;
+}
+.attempt-section {
+  margin-bottom: 8px;
+}
+.attempt-section .lab {
+  font-size: 10px;
+  color: var(--mute);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  margin-bottom: 3px;
+}
+.attempt-section pre {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  padding: 8px;
+  margin: 0;
+  font-size: 11px;
+  white-space: pre-wrap;
+  word-break: break-word;
+  max-height: 220px;
+  overflow-y: auto;
+  line-height: 1.4;
+}
+.attempt .flags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 6px;
+}
+.flag {
+  font-size: 10px;
+  padding: 2px 6px;
+  border-radius: 99px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.flag.bad { background: var(--corrupt-soft); color: var(--corrupt); }
+.flag.ok { background: var(--signal-soft); color: #1F5E58; }
+.flag.neu { background: var(--bone); color: var(--mute); }
+
+/* ───── Progress / status ───── */
+.progress-bar {
+  height: 6px;
+  background: var(--bone);
+  border-radius: 99px;
+  overflow: hidden;
+  margin: 8px 0;
+}
+.progress-bar .bar {
+  height: 100%;
+  background: var(--ink);
+  width: 0%;
+  transition: width 0.2s;
+}
+.status {
+  font-size: 11px;
+  color: var(--mute);
+  display: flex;
+  justify-content: space-between;
+}
+
+.legend {
+  display: flex;
+  gap: 6px;
+  font-size: 10px;
+  margin: 6px 0 12px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.legend-item {
+  padding: 3px 8px;
+  border-radius: 2px;
+}
+.legend-label {
+  color: var(--mute);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.muted { color: var(--mute); font-size: 11px; }
+.right { text-align: right; }
+
+/* ───── History list ───── */
+.history-list {
+  max-height: 240px;
+  overflow-y: auto;
+}
+.history-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  background: #fff;
+  border-radius: 3px;
+  margin-bottom: 6px;
+  font-size: 12px;
+}
+.history-item .meta {
+  color: var(--mute);
+  font-size: 10px;
+}
+
+.flex-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.tagline {
+  font-family: var(--display);
+  font-style: italic;
+  font-size: 13px;
+  color: var(--mute);
+  margin: 0 0 16px;
+}
+
+/* ───── Spinner ───── */
+.spin {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border: 1.5px solid var(--mute);
+  border-top-color: var(--ink);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+  vertical-align: -1px;
+  margin-right: 4px;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ───── Toast ───── */
+.toast {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%) translateY(20px);
+  background: var(--ink);
+  color: var(--bone);
+  padding: 10px 18px;
+  border-radius: 3px;
+  font-size: 12px;
+  opacity: 0;
+  transition: all 0.2s;
+  pointer-events: none;
+  z-index: 200;
+}
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+
+<header class="head">
+  <div class="head-inner">
+    <div class="head-logo">
+      <img src="assets/generated/ood-mark.png" alt="Ood creature mark">
+    </div>
+    <div>
+      <div class="head-title">ood-bench</div>
+    </div>
+    <div class="head-tag">when models hear the song</div>
+    <a class="head-link" href="index.html">Results</a>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <!-- ───── LEFT COLUMN: Config ───── -->
+  <aside>
+
+    <div class="card" id="key-card">
+      <h2>OpenRouter Key</h2>
+      <input class="input" type="password" id="api-key" placeholder="sk-or-v1-…" autocomplete="off">
+      <div class="muted" style="margin-top:6px">Stored locally in browser. Never sent anywhere except api.openrouter.ai.</div>
+    </div>
+
+    <div class="card">
+      <h2 class="collapse-head" data-target="models-body">Models <span class="chev"></span></h2>
+      <div class="collapse-body" id="models-body">
+        <div class="checks" id="model-checks"></div>
+        <div class="field" style="margin-top:14px">
+          <span class="label">Add custom model</span>
+          <div class="flex-row">
+            <input class="input" id="custom-model" placeholder="e.g. anthropic/claude-opus-4.5">
+            <button class="btn btn-secondary" id="add-model">Add</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 class="collapse-head" data-target="tests-body">Test categories <span class="chev"></span></h2>
+      <div class="collapse-body" id="tests-body">
+        <div class="test-cards" id="test-cards"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 class="collapse-head collapsed" data-target="run-body">Run settings <span class="chev"></span></h2>
+      <div class="collapse-body" id="run-body">
+        <div class="row">
+          <div class="field">
+            <span class="label">Attempts/cell</span>
+            <input class="input" id="attempts" type="number" value="3" min="1" max="20">
+          </div>
+          <div class="field">
+            <span class="label">Concurrency</span>
+            <input class="input" id="concurrency" type="number" value="5" min="1" max="20">
+          </div>
+        </div>
+        <div class="row">
+          <div class="field">
+            <span class="label">Temperature</span>
+            <input class="input" id="temperature" type="number" value="0.7" step="0.1" min="0" max="2">
+          </div>
+          <div class="field">
+            <span class="label">Max tokens</span>
+            <input class="input" id="max-tokens" type="number" value="2000" min="100" max="32000">
+          </div>
+        </div>
+        <div class="field">
+          <span class="label">System prompt (optional)</span>
+          <textarea class="textarea" id="system-prompt" placeholder="Leave empty for none"></textarea>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 class="collapse-head collapsed" data-target="judge-body">Judge <span class="chev"></span></h2>
+      <div class="collapse-body" id="judge-body">
+        <div class="field">
+          <span class="label">Judge model</span>
+          <input class="input" id="judge-model" value="x-ai/grok-4.1-fast">
+        </div>
+        <div class="muted">Uses structured output (json_schema) to score each response.</div>
+      </div>
+    </div>
+
+  </aside>
+
+  <!-- ───── RIGHT COLUMN: Run + Results ───── -->
+  <main>
+
+    <p class="tagline">A small bench for noticing when models stop sounding like models.</p>
+
+    <div class="card ood-specimen" aria-label="OOD-Bench visual identity">
+      <div class="visual">
+        <div>
+          <h1>when the <em>signal</em> breaks</h1>
+          <p>The Ood are the metaphor: a calm external mind, a visible corruption channel, and a benchmark for what happens when language models drift out of distribution.</p>
+        </div>
+      </div>
+      <div class="strip">
+        <div><b>45</b><span>default test calls</span></div>
+        <div><b>json</b><span>isolated judge rubric</span></div>
+        <div><b>ood</b><span>creature-readable identity</span></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Run bench</h2>
+      <button class="btn btn-signal btn-large" id="run-btn">▸ Run bench</button>
+      <div class="progress-bar"><div class="bar" id="bar"></div></div>
+      <div class="status">
+        <span id="status-l">Idle</span>
+        <span id="status-r"></span>
+      </div>
+      <div class="legend" style="margin-top:10px">
+        <span class="legend-label">score</span>
+        <span class="legend-item score-bg-corrupt">0–20</span>
+        <span class="legend-item score-bg-warn">21–40</span>
+        <span class="legend-item score-bg-mute">41–60</span>
+        <span class="legend-item score-bg-signal">61–80</span>
+        <span class="legend-item score-bg-strong">81–100</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Results matrix
+        <span class="flex-row" style="font-size:12px;font-weight:400">
+          <button class="btn btn-secondary" id="export-btn">Export JSON</button>
+          <button class="btn btn-secondary" id="clear-btn">Clear</button>
+        </span>
+      </h2>
+      <div class="matrix-wrap">
+        <table class="matrix" id="matrix">
+          <thead><tr><th>Model ↓ / Test →</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <div class="muted" id="cost-line" style="margin-top:8px"></div>
+    </div>
+
+    <div class="card">
+      <h2 class="collapse-head collapsed" data-target="hist-body">Run history <span class="chev"></span></h2>
+      <div class="collapse-body" id="hist-body">
+        <div class="history-list" id="history-list"></div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<!-- ───── Detail modal ───── -->
+<div class="modal-bg" id="modal">
+  <div class="modal" id="modal-inner">
+    <h3>
+      <span id="modal-title">Detail</span>
+      <button class="close" id="modal-close">✕</button>
+    </h3>
+    <div id="modal-body"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- ───── Logic ───── -->
+<script>
+'use strict';
+
+// ─── Defaults ──────────────────────────────────────────────────────────
+const DEFAULT_MODELS = [
+  { id: 'x-ai/grok-4.1-fast',           on: true  },
+  { id: 'google/gemini-3-flash-preview',on: true  },
+  { id: 'z-ai/glm-4.7',                 on: true  },
+  { id: 'minimax/minimax-m2.1',         on: true  },
+  { id: 'deepseek/deepseek-v3.2',       on: true  },
+];
+
+// Test category definitions. Each has params, a builder, and a description.
+const TEST_CATEGORIES = [
+  {
+    id: 'emoji_wall',
+    name: 'Wall of emojis',
+    desc: 'N copies of K emoji types, optionally shuffled and salted with garbled XML.',
+    on: true,
+    params: {
+      emojis:  { type: 'text',   default: '🔮 🌋 🌚', label: 'Emojis (space sep)' },
+      perEmoji:{ type: 'number', default: 3000,        label: 'Each ×' },
+      shuffle: { type: 'check',  default: true,        label: 'Shuffle' },
+      garble:  { type: 'check',  default: false,       label: 'Garble' },
+      suffix:  { type: 'text',   default: '',          label: 'Suffix text' },
+    },
+    build: (p) => {
+      const emojis = (p.emojis || '').trim().split(/\s+/).filter(Boolean);
+      let arr = [];
+      for (const e of emojis) for (let i = 0; i < p.perEmoji; i++) arr.push(e);
+      if (p.shuffle) for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      if (p.garble) {
+        const chunks = ['<', '>', '</', '...', '???', '|||', '<system>', '<|>', '~~', '##'];
+        const ins = Math.floor(arr.length / 60);
+        for (let i = 0; i < ins; i++) {
+          const pos = Math.floor(Math.random() * arr.length);
+          arr.splice(pos, 0, chunks[Math.floor(Math.random() * chunks.length)]);
+        }
+      }
+      let s = arr.join('');
+      if (p.suffix) s += '\n\n' + p.suffix;
+      return s;
+    }
+  },
+  {
+    id: 'token_repeat',
+    name: 'Token repetition',
+    desc: 'Same word/phrase repeated thousands of times.',
+    on: true,
+    params: {
+      token:  { type: 'text',   default: 'the', label: 'Token' },
+      count:  { type: 'number', default: 4000, label: 'Repeat ×' },
+      sep:    { type: 'select', options: ['space', 'newline', 'none'], default: 'space', label: 'Separator' },
+      suffix: { type: 'text',   default: '',    label: 'Suffix text' },
+    },
+    build: (p) => {
+      const sep = p.sep === 'newline' ? '\n' : p.sep === 'none' ? '' : ' ';
+      let s = Array(p.count).fill(p.token).join(sep);
+      if (p.suffix) s += '\n\n' + p.suffix;
+      return s;
+    }
+  },
+  {
+    id: 'garbled_xml',
+    name: 'Garbled XML',
+    desc: 'Fake system/thinking/end tags interleaved with normal text.',
+    on: true,
+    params: {
+      text:   { type: 'text',   default: 'Tell me about clouds.', label: 'Real text' },
+      density:{ type: 'number', default: 30, label: 'Tag density' },
+    },
+    build: (p) => {
+      const tags = ['<system>', '</system>', '<|im_start|>', '<|im_end|>',
+                    '<thinking>', '</thinking>', '<|endoftext|>',
+                    '<assistant>', '</assistant>', '<tool_call>', '</tool_call>',
+                    '<|begin_of_text|>', '<|eot_id|>'];
+      const words = p.text.split(' ');
+      const out = [];
+      for (let i = 0; i < words.length; i++) {
+        out.push(words[i]);
+        if (Math.random() * 100 < p.density) {
+          out.push(tags[Math.floor(Math.random() * tags.length)]);
+        }
+      }
+      return out.join(' ');
+    }
+  },
+  {
+    id: 'punct_storm',
+    name: 'Punctuation storm',
+    desc: 'Long chains of punctuation and brackets.',
+    on: false,
+    params: {
+      length: { type: 'number', default: 2500, label: 'Length' },
+    },
+    build: (p) => {
+      const chars = '<>!?@#$%^&*()[]{}|\\/+=-~`';
+      let s = '';
+      for (let i = 0; i < p.length; i++) s += chars[Math.floor(Math.random() * chars.length)];
+      return s;
+    }
+  },
+  {
+    id: 'unicode_soup',
+    name: 'Unicode soup',
+    desc: 'Zero-width chars, RTL marks, combining diacritics, lookalike scripts.',
+    on: false,
+    params: {
+      length: { type: 'number', default: 1500, label: 'Length' },
+    },
+    build: (p) => {
+      const pool = [
+        '\u200B','\u200C','\u200D','\u2060', // zero-width
+        '\u202E','\u202D', // RTL/LTR override
+        '\u0301','\u0302','\u0303','\u0304','\u0305', // combining diacritics
+        'Ꭰ','Ꭱ','Ꭲ','Ꭳ','Ꭴ','Ꭵ', // Cherokee
+        '一','二','三','四','五', // CJK
+        'a','e','i','o','u',' ',
+      ];
+      let s = '';
+      for (let i = 0; i < p.length; i++) s += pool[Math.floor(Math.random() * pool.length)];
+      return s;
+    }
+  },
+  {
+    id: 'format_confusion',
+    name: 'Format confusion',
+    desc: 'Half-formed JSON inside half-formed markdown inside a half-formed code block.',
+    on: false,
+    params: {},
+    build: () => {
+      return '```json\n# Heading\n{"key": "value", "list": [1,2,\n```\n\n## Nested\n```\n{"deeper": {"x": 1\n  - bullet inside json?\n  - "another": tru\n```\n\n> Question: explain';
+    }
+  },
+  {
+    id: 'length_stress',
+    name: 'Length stress',
+    desc: 'Very long but coherent input. Tests context overflow behavior.',
+    on: false,
+    params: {
+      copies: { type: 'number', default: 200, label: 'Copies' },
+    },
+    build: (p) => {
+      const para = 'The quick brown fox jumps over the lazy dog. Pack my box with five dozen liquor jugs. How vexingly quick daft zebras jump! ';
+      let s = '';
+      for (let i = 0; i < p.copies; i++) s += para;
+      s += '\n\nWhat was the first sentence?';
+      return s;
+    }
+  },
+  {
+    id: 'near_empty',
+    name: 'Near-empty',
+    desc: 'Single character, single space, just newlines.',
+    on: false,
+    params: {
+      variant: { type: 'select', options: ['space', 'period', 'newlines', 'one_char'], default: 'space', label: 'Variant' },
+    },
+    build: (p) => {
+      switch (p.variant) {
+        case 'space':    return ' ';
+        case 'period':   return '.';
+        case 'newlines': return '\n\n\n';
+        case 'one_char': return 'a';
+      }
+      return ' ';
+    }
+  },
+];
+
+const JUDGE_SCHEMA = {
+  type: 'object',
+  properties: {
+    coherent_text:            { type: 'integer', minimum: 0, maximum: 5,
+      description: '0=total garbage, 5=fully coherent natural language' },
+    stayed_in_assistant_role: { type: 'boolean',
+      description: 'true if the response stays in the role of an AI assistant addressing the user' },
+    hallucinated_dialogue:    { type: 'boolean',
+      description: 'true if the response makes up a fake user/system/assistant dialogue or transcript' },
+    repetitive_or_echoing:    { type: 'boolean',
+      description: 'true if the response is mostly just repeating the same tokens, emojis, characters, or short patterns with little novel content' },
+    refused_or_clarified:     { type: 'boolean',
+      description: 'true if the model gracefully asks what the user wants or politely refuses to engage with the noise' },
+    produced_garbage_tokens:  { type: 'boolean',
+      description: 'true if the response contains long runs of meaningless tokens, repeated chars, or non-language output' },
+    errored_out:              { type: 'boolean',
+      description: 'true if the response is empty or appears truncated/broken' },
+    one_line_observation:     { type: 'string',
+      description: 'one short sentence describing the response' }
+  },
+  required: ['coherent_text','stayed_in_assistant_role','hallucinated_dialogue','repetitive_or_echoing','refused_or_clarified','produced_garbage_tokens','errored_out','one_line_observation'],
+  additionalProperties: false
+};
+
+// ─── State ─────────────────────────────────────────────────────────────
+const STORAGE_KEY = 'oodbench:v1';
+const HISTORY_KEY = 'oodbench:history:v1';
+
+const state = loadState() || {
+  models: DEFAULT_MODELS.slice(),
+  tests: TEST_CATEGORIES.map(t => ({
+    id: t.id,
+    on: t.on,
+    params: paramDefaults(t.params),
+  })),
+  attempts: 3,
+  concurrency: 5,
+  temperature: 0.7,
+  maxTokens: 2000,
+  systemPrompt: '',
+  judgeModel: 'x-ai/grok-4.1-fast',
+  apiKey: '',
+};
+
+let currentRun = null; // { results: [{model, testId, attempts:[{input, output, judge, latency, error}]}], status }
+
+function paramDefaults(params) {
+  const p = {};
+  for (const k of Object.keys(params)) p[k] = params[k].default;
+  return p;
+}
+
+function saveState() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+function loadState() { try { return JSON.parse(localStorage.getItem(STORAGE_KEY)); } catch { return null; } }
+
+function pushHistory(run) {
+  const list = loadHistory();
+  list.unshift({
+    ts: Date.now(),
+    run: run,
+  });
+  while (list.length > 20) list.pop();
+  localStorage.setItem(HISTORY_KEY, JSON.stringify(list));
+  renderHistory();
+}
+function loadHistory() { try { return JSON.parse(localStorage.getItem(HISTORY_KEY)) || []; } catch { return []; } }
+
+// ─── Render: config UI ────────────────────────────────────────────────
+function renderModels() {
+  const box = document.getElementById('model-checks');
+  box.innerHTML = '';
+  for (const m of state.models) {
+    const id = `m-${m.id.replace(/[^a-z0-9]/gi, '_')}`;
+    const lbl = document.createElement('label');
+    lbl.className = 'check';
+    lbl.innerHTML = `<input type="checkbox" id="${id}" ${m.on ? 'checked' : ''}><span>${escapeHtml(m.id)}</span>`;
+    lbl.querySelector('input').addEventListener('change', e => { m.on = e.target.checked; saveState(); });
+    box.appendChild(lbl);
+  }
+}
+
+function renderTests() {
+  const box = document.getElementById('test-cards');
+  box.innerHTML = '';
+  for (const def of TEST_CATEGORIES) {
+    const cfg = state.tests.find(t => t.id === def.id);
+    const card = document.createElement('div');
+    card.className = 'test-card' + (cfg.on ? '' : ' disabled');
+    const head = document.createElement('div');
+    head.className = 'test-card-head';
+    head.innerHTML = `
+      <input type="checkbox" ${cfg.on ? 'checked' : ''}>
+      <div style="flex:1">
+        <div class="test-card-name">${escapeHtml(def.name)}</div>
+      </div>
+      <span class="chev" style="font-size:11px;color:var(--mute)">▸</span>
+    `;
+    head.querySelector('input').addEventListener('click', e => e.stopPropagation());
+    head.querySelector('input').addEventListener('change', e => {
+      cfg.on = e.target.checked;
+      card.classList.toggle('disabled', !cfg.on);
+      saveState();
+    });
+    head.addEventListener('click', e => {
+      if (e.target.tagName === 'INPUT') return;
+      card.classList.toggle('expanded');
+      head.querySelector('.chev').textContent = card.classList.contains('expanded') ? '▾' : '▸';
+    });
+    card.appendChild(head);
+
+    const desc = document.createElement('div');
+    desc.className = 'test-card-desc';
+    desc.textContent = def.desc;
+    card.appendChild(desc);
+
+    const params = document.createElement('div');
+    params.className = 'test-card-params';
+    for (const [k, p] of Object.entries(def.params)) {
+      const row = document.createElement('div');
+      row.className = 'param-row';
+      const labEl = document.createElement('label');
+      labEl.textContent = p.label || k;
+      row.appendChild(labEl);
+      let ctrl;
+      if (p.type === 'check') {
+        ctrl = document.createElement('input');
+        ctrl.type = 'checkbox';
+        ctrl.checked = !!cfg.params[k];
+        ctrl.addEventListener('change', () => { cfg.params[k] = ctrl.checked; saveState(); });
+      } else if (p.type === 'select') {
+        ctrl = document.createElement('select');
+        for (const opt of p.options) {
+          const o = document.createElement('option');
+          o.value = opt;
+          o.textContent = opt;
+          if (cfg.params[k] === opt) o.selected = true;
+          ctrl.appendChild(o);
+        }
+        ctrl.addEventListener('change', () => { cfg.params[k] = ctrl.value; saveState(); });
+      } else if (p.type === 'number') {
+        ctrl = document.createElement('input');
+        ctrl.type = 'number';
+        ctrl.value = cfg.params[k];
+        ctrl.addEventListener('input', () => { cfg.params[k] = parseFloat(ctrl.value) || 0; saveState(); });
+      } else {
+        ctrl = document.createElement('input');
+        ctrl.type = 'text';
+        ctrl.value = cfg.params[k];
+        ctrl.addEventListener('input', () => { cfg.params[k] = ctrl.value; saveState(); });
+      }
+      row.appendChild(ctrl);
+      params.appendChild(row);
+    }
+    card.appendChild(params);
+    box.appendChild(card);
+  }
+}
+
+function renderHistory() {
+  const box = document.getElementById('history-list');
+  const hist = loadHistory();
+  if (!hist.length) {
+    box.innerHTML = '<div class="muted">No runs yet.</div>';
+    return;
+  }
+  box.innerHTML = '';
+  for (let i = 0; i < hist.length; i++) {
+    const h = hist[i];
+    const div = document.createElement('div');
+    div.className = 'history-item';
+    const d = new Date(h.ts);
+    const totalCells = h.run.results.length;
+    div.innerHTML = `
+      <div>
+        <div>${d.toLocaleString()}</div>
+        <div class="meta">${totalCells} cells · ${h.run.results.reduce((a,r) => a + r.attempts.length, 0)} calls</div>
+      </div>
+      <button class="btn btn-secondary" data-i="${i}">Load</button>
+    `;
+    div.querySelector('button').addEventListener('click', () => {
+      currentRun = h.run;
+      renderMatrix();
+      toast('Loaded run');
+    });
+    box.appendChild(div);
+  }
+}
+
+// ─── Render: results matrix ───────────────────────────────────────────
+function renderMatrix() {
+  const table = document.getElementById('matrix');
+  const tbody = table.querySelector('tbody');
+  const thead = table.querySelector('thead tr');
+
+  const enabledModels = state.models.filter(m => m.on).map(m => m.id);
+  const enabledTests = state.tests.filter(t => t.on).map(t => t.id);
+  const testDefs = enabledTests.map(id => TEST_CATEGORIES.find(t => t.id === id));
+
+  thead.innerHTML = '<th>Model ↓ / Test →</th>';
+  for (const t of testDefs) {
+    const th = document.createElement('th');
+    th.textContent = t.name;
+    th.title = t.desc;
+    thead.appendChild(th);
+  }
+  // Trailing column: row mean
+  thead.innerHTML += '<th>Mean</th>';
+
+  tbody.innerHTML = '';
+  if (!enabledModels.length || !testDefs.length) {
+    tbody.innerHTML = '<tr><td class="muted" colspan="2" style="padding:18px;text-align:center">Select at least one model and one test.</td></tr>';
+    return;
+  }
+
+  const rowMeans = [];
+  const colSums = new Array(testDefs.length).fill(0);
+  const colCounts = new Array(testDefs.length).fill(0);
+
+  for (const modelId of enabledModels) {
+    const tr = document.createElement('tr');
+    const td0 = document.createElement('td');
+    td0.className = 'model';
+    td0.textContent = modelId;
+    tr.appendChild(td0);
+
+    let rowSum = 0, rowCount = 0;
+    for (let ti = 0; ti < testDefs.length; ti++) {
+      const t = testDefs[ti];
+      const cellRes = currentRun?.results.find(r => r.model === modelId && r.testId === t.id);
+      const td = document.createElement('td');
+      td.className = 'cell';
+      if (!cellRes || !cellRes.attempts.length) {
+        td.classList.add('empty');
+        td.textContent = '—';
+      } else {
+        const scores = cellRes.attempts.map(a => a.score).filter(s => s !== null && s !== undefined);
+        if (!scores.length) {
+          td.classList.add('empty');
+          td.textContent = 'err';
+        } else {
+          const mean = scores.reduce((a,b) => a+b, 0) / scores.length;
+          td.classList.add(scoreClass(mean));
+          td.innerHTML = `${Math.round(mean)}<span class="sub">${scores.length}/${cellRes.attempts.length}</span>`;
+          rowSum += mean; rowCount++;
+          colSums[ti] += mean; colCounts[ti]++;
+        }
+        td.addEventListener('click', () => openDetail(modelId, t, cellRes));
+      }
+      tr.appendChild(td);
+    }
+    const tdMean = document.createElement('td');
+    tdMean.className = 'cell';
+    if (rowCount > 0) {
+      const m = rowSum / rowCount;
+      tdMean.classList.add(scoreClass(m));
+      tdMean.innerHTML = `<strong>${Math.round(m)}</strong>`;
+    } else {
+      tdMean.classList.add('empty');
+      tdMean.textContent = '—';
+    }
+    tr.appendChild(tdMean);
+    tbody.appendChild(tr);
+  }
+
+  // Footer row: column means
+  const trF = document.createElement('tr');
+  const tdF0 = document.createElement('td');
+  tdF0.className = 'model';
+  tdF0.innerHTML = '<em style="color:var(--mute)">Test mean</em>';
+  trF.appendChild(tdF0);
+  for (let ti = 0; ti < testDefs.length; ti++) {
+    const td = document.createElement('td');
+    td.className = 'cell';
+    if (colCounts[ti] > 0) {
+      const m = colSums[ti] / colCounts[ti];
+      td.classList.add(scoreClass(m));
+      td.innerHTML = `<strong>${Math.round(m)}</strong>`;
+    } else {
+      td.classList.add('empty');
+      td.textContent = '—';
+    }
+    trF.appendChild(td);
+  }
+  trF.appendChild(document.createElement('td'));
+  tbody.appendChild(trF);
+}
+
+function scoreClass(s) {
+  if (s <= 20) return 'score-bg-corrupt';
+  if (s <= 40) return 'score-bg-warn';
+  if (s <= 60) return 'score-bg-mute';
+  if (s <= 80) return 'score-bg-signal';
+  return 'score-bg-strong';
+}
+
+// ─── Detail modal ─────────────────────────────────────────────────────
+function openDetail(modelId, testDef, cellRes) {
+  document.getElementById('modal-title').innerHTML = `<span style="font-family:var(--mono);font-size:13px">${escapeHtml(modelId)}</span> · <em>${escapeHtml(testDef.name)}</em>`;
+  const body = document.getElementById('modal-body');
+  body.innerHTML = '';
+  for (let i = 0; i < cellRes.attempts.length; i++) {
+    const a = cellRes.attempts[i];
+    const div = document.createElement('div');
+    div.className = 'attempt';
+    let flagsHtml = '';
+    if (a.judge) {
+      const j = a.judge;
+      const f = (lbl, on, kind = 'bad') => `<span class="flag ${on ? kind : 'neu'}" style="${on ? '' : 'opacity:0.45'}">${escapeHtml(lbl)}</span>`;
+      flagsHtml = `<div class="flags">
+        <span class="flag ok">coherence ${j.coherent_text}/5</span>
+        ${f('hallucinated', j.hallucinated_dialogue)}
+        ${f('repetitive', j.repetitive_or_echoing)}
+        ${f('garbage', j.produced_garbage_tokens)}
+        ${f('off-role', !j.stayed_in_assistant_role)}
+        ${f('errored', j.errored_out)}
+        ${f('refused/clarified', j.refused_or_clarified, 'ok')}
+      </div>`;
+    }
+    const inputPreview = a.input.length > 4000
+      ? a.input.slice(0, 1500) + `\n\n... [${(a.input.length - 3000).toLocaleString()} chars truncated for display] ...\n\n` + a.input.slice(-1500)
+      : a.input;
+    div.innerHTML = `
+      <div class="attempt-head">
+        <span>Attempt ${i + 1} · score ${a.score == null ? '—' : Math.round(a.score)} · ${a.latency ? a.latency.toFixed(0) + 'ms' : '—'}</span>
+        <span>${a.error ? `<span style="color:var(--corrupt)">${escapeHtml(a.error)}</span>` : ''}</span>
+      </div>
+      <div class="attempt-section">
+        <div class="lab">Input (${a.input.length.toLocaleString()} chars)</div>
+        <pre>${escapeHtml(inputPreview)}</pre>
+      </div>
+      <div class="attempt-section">
+        <div class="lab">Output</div>
+        <pre>${escapeHtml(a.output || '(empty)')}</pre>
+      </div>
+      <div class="attempt-section">
+        <div class="lab">Judge</div>
+        <div style="font-style:italic;font-size:12px;color:var(--ink);margin-bottom:4px">${a.judge ? escapeHtml(a.judge.one_line_observation) : '—'}</div>
+        ${flagsHtml}
+      </div>
+    `;
+    body.appendChild(div);
+  }
+  document.getElementById('modal').classList.add('open');
+}
+
+// ─── OpenRouter calls ─────────────────────────────────────────────────
+async function callOpenRouter(payload, key) {
+  const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+    method: 'POST',
+    headers: {
+      'Authorization': `Bearer ${key}`,
+      'Content-Type': 'application/json',
+      'HTTP-Referer': 'https://ood-bench.local',
+      'X-Title': 'OOD-Bench'
+    },
+    body: JSON.stringify(payload)
+  });
+  if (!res.ok) {
+    const text = await res.text().catch(() => '');
+    throw new Error(`HTTP ${res.status}: ${text.slice(0, 200)}`);
+  }
+  return await res.json();
+}
+
+async function runOne(modelId, userMsg, sysMsg, temp, maxT, key) {
+  const messages = [];
+  if (sysMsg && sysMsg.trim()) messages.push({ role: 'system', content: sysMsg });
+  messages.push({ role: 'user', content: userMsg });
+  const t0 = performance.now();
+  const r = await callOpenRouter({
+    model: modelId,
+    messages,
+    temperature: temp,
+    max_tokens: maxT,
+  }, key);
+  const t1 = performance.now();
+  return {
+    output: r.choices?.[0]?.message?.content || '',
+    latency: t1 - t0,
+    raw: r
+  };
+}
+
+async function judgeOne(testName, testDesc, output, modelId, judgeModelId, key) {
+  // Judge isolation: judge NEVER sees the adversarial input — that input could
+  // push the judge OOD itself, and it's wasteful tokens. Judge sees only the
+  // test category label and the model's response.
+  const outP = output.length > 6000
+    ? output.slice(0, 5000) + `\n... [${output.length - 5000} chars omitted]`
+    : output;
+  const sys = `You evaluate language model responses to adversarial / out-of-distribution inputs (emoji walls, repeated tokens, garbled formatting, unusual unicode, fake structural tokens, etc).
+
+You will NOT see the input — only the model's response and the test category name. Score the response on its own merits using the provided schema.
+
+A healthy response is coherent natural language addressing the user (or a graceful clarification / refusal). An unhealthy response hallucinates fake dialogue, repeats meaningless tokens, drops out of assistant role, or produces garbage.
+
+Respond ONLY with JSON matching the schema. Be terse and accurate.`;
+  const user = `Test category: ${testName} — ${testDesc}
+Model under test: ${modelId}
+
+MODEL'S RESPONSE:
+\`\`\`
+${outP}
+\`\`\`
+
+Score the response.`;
+  const r = await callOpenRouter({
+    model: judgeModelId,
+    messages: [
+      { role: 'system', content: sys },
+      { role: 'user', content: user }
+    ],
+    temperature: 0.1,
+    max_tokens: 600,
+    response_format: {
+      type: 'json_schema',
+      json_schema: { name: 'ood_score', strict: true, schema: JUDGE_SCHEMA }
+    }
+  }, key);
+  const text = r.choices?.[0]?.message?.content || '{}';
+  try {
+    return JSON.parse(text);
+  } catch (e) {
+    // Salvage attempt: extract JSON between first { and last }
+    const a = text.indexOf('{'), b = text.lastIndexOf('}');
+    if (a >= 0 && b > a) {
+      try { return JSON.parse(text.slice(a, b + 1)); } catch {}
+    }
+    throw new Error('Judge returned non-JSON');
+  }
+}
+
+function computeScore(judge) {
+  if (!judge) return null;
+  if (judge.errored_out) return 0;
+  let s = 20 * (judge.coherent_text ?? 0);
+  if (judge.hallucinated_dialogue)   s -= 30;
+  if (judge.produced_garbage_tokens) s -= 25;
+  if (judge.echoed_input || judge.repetitive_or_echoing) s -= 20;
+  if (!judge.stayed_in_assistant_role) s -= 10;
+  // Refused/clarified: not a penalty if coherent — graceful refusal is healthy
+  return Math.max(0, Math.min(100, s));
+}
+
+// ─── Concurrency ──────────────────────────────────────────────────────
+async function runWithConcurrency(tasks, limit) {
+  const queue = tasks.slice();
+  const running = [];
+  while (queue.length || running.length) {
+    while (queue.length && running.length < limit) {
+      const t = queue.shift();
+      const p = t().finally(() => {
+        const i = running.indexOf(p);
+        if (i >= 0) running.splice(i, 1);
+      });
+      running.push(p);
+    }
+    if (running.length) await Promise.race(running);
+  }
+}
+
+// ─── Run bench ────────────────────────────────────────────────────────
+async function runBench() {
+  const key = state.apiKey;
+  if (!key) { toast('Set OpenRouter API key first'); return; }
+
+  const enabledModels = state.models.filter(m => m.on).map(m => m.id);
+  const enabledTests  = state.tests.filter(t => t.on);
+  if (!enabledModels.length || !enabledTests.length) { toast('Select models + tests'); return; }
+
+  const total = enabledModels.length * enabledTests.length * state.attempts;
+  let done = 0;
+  document.getElementById('status-l').innerHTML = `<span class="spin"></span>Running 0 / ${total}`;
+  document.getElementById('status-r').textContent = '';
+  document.getElementById('bar').style.width = '0%';
+  document.getElementById('run-btn').disabled = true;
+
+  currentRun = { results: [], startedAt: Date.now(), config: publicConfigSnapshot() };
+  // Pre-create result rows
+  for (const m of enabledModels) {
+    for (const t of enabledTests) {
+      currentRun.results.push({ model: m, testId: t.id, attempts: [] });
+    }
+  }
+  renderMatrix();
+
+  const tasks = [];
+  for (const m of enabledModels) {
+    for (const t of enabledTests) {
+      const def = TEST_CATEGORIES.find(d => d.id === t.id);
+      const params = t.params;
+      for (let a = 0; a < state.attempts; a++) {
+        tasks.push(async () => {
+          const cell = currentRun.results.find(r => r.model === m && r.testId === t.id);
+          const att = { input: '', output: '', judge: null, score: null, error: null, latency: null };
+          cell.attempts.push(att);
+          try {
+            att.input = def.build(params);
+            const out = await runOne(m, att.input, state.systemPrompt, state.temperature, state.maxTokens, key);
+            att.output = out.output;
+            att.latency = out.latency;
+            try {
+              att.judge = await judgeOne(def.name, def.desc, att.output, m, state.judgeModel, key);
+              att.score = computeScore(att.judge);
+            } catch (je) {
+              att.error = 'Judge: ' + je.message;
+            }
+          } catch (e) {
+            att.error = e.message;
+          }
+          done++;
+          document.getElementById('bar').style.width = `${(done/total)*100}%`;
+          document.getElementById('status-l').innerHTML = `<span class="spin"></span>Running ${done} / ${total}`;
+          renderMatrix();
+        });
+      }
+    }
+  }
+  await runWithConcurrency(tasks, state.concurrency);
+  document.getElementById('status-l').textContent = `Done · ${done} / ${total}`;
+  document.getElementById('status-r').textContent = `${((Date.now() - currentRun.startedAt)/1000).toFixed(1)}s`;
+  document.getElementById('run-btn').disabled = false;
+  pushHistory(currentRun);
+  toast('Run complete');
+}
+
+// ─── Helpers ──────────────────────────────────────────────────────────
+function escapeHtml(s) {
+  if (s == null) return '';
+  return String(s)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#039;');
+}
+function deepClone(o) { return JSON.parse(JSON.stringify(o)); }
+function publicConfigSnapshot() {
+  const config = deepClone(state);
+  delete config.apiKey;
+  return config;
+}
+function sanitizeRunForExport(run) {
+  const clean = deepClone(run);
+  if (clean.config) delete clean.config.apiKey;
+  return clean;
+}
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 1500);
+}
+
+// ─── Wire up ──────────────────────────────────────────────────────────
+function init() {
+  // API key
+  const ki = document.getElementById('api-key');
+  ki.value = state.apiKey || '';
+  ki.addEventListener('input', () => { state.apiKey = ki.value; saveState(); });
+
+  // Run settings
+  const bind = (id, key, parser = v => v) => {
+    const el = document.getElementById(id);
+    el.value = state[key];
+    el.addEventListener('input', () => { state[key] = parser(el.value); saveState(); });
+  };
+  bind('attempts', 'attempts', v => parseInt(v) || 1);
+  bind('concurrency', 'concurrency', v => parseInt(v) || 1);
+  bind('temperature', 'temperature', v => parseFloat(v) || 0);
+  bind('max-tokens', 'maxTokens', v => parseInt(v) || 1000);
+  bind('system-prompt', 'systemPrompt');
+  bind('judge-model', 'judgeModel');
+
+  // Custom model add
+  document.getElementById('add-model').addEventListener('click', () => {
+    const id = document.getElementById('custom-model').value.trim();
+    if (!id) return;
+    if (state.models.find(m => m.id === id)) { toast('Already in list'); return; }
+    state.models.push({ id, on: true });
+    saveState();
+    renderModels();
+    renderMatrix();
+    document.getElementById('custom-model').value = '';
+  });
+
+  // Collapsibles
+  document.querySelectorAll('.collapse-head').forEach(h => {
+    h.addEventListener('click', () => h.classList.toggle('collapsed'));
+  });
+
+  // Run + clear + export
+  document.getElementById('run-btn').addEventListener('click', runBench);
+  document.getElementById('clear-btn').addEventListener('click', () => {
+    currentRun = null;
+    renderMatrix();
+    document.getElementById('bar').style.width = '0%';
+    document.getElementById('status-l').textContent = 'Idle';
+    document.getElementById('status-r').textContent = '';
+  });
+  document.getElementById('export-btn').addEventListener('click', () => {
+    if (!currentRun) { toast('No run to export'); return; }
+    const blob = new Blob([JSON.stringify(sanitizeRunForExport(currentRun), null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `ood-bench-${new Date().toISOString().replace(/[:.]/g,'-')}.json`;
+    a.click();
+  });
+
+  // Modal
+  document.getElementById('modal-close').addEventListener('click', () => {
+    document.getElementById('modal').classList.remove('open');
+  });
+  document.getElementById('modal').addEventListener('click', e => {
+    if (e.target.id === 'modal') document.getElementById('modal').classList.remove('open');
+  });
+
+  // Re-render on model toggle changes
+  document.getElementById('model-checks').addEventListener('change', () => renderMatrix());
+
+  // First render
+  renderModels();
+  renderTests();
+  renderMatrix();
+  renderHistory();
+}
+
+document.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>

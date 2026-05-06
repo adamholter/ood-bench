@@ -1,0 +1,801 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ood-bench · brand</title>
+<link rel="icon" href="assets/generated/ood-mark.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,500;9..144,600;9..144,700;9..144,800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --void: #0B0D10;
+  --bone: #ECE7DD;
+  --paper: #F6F3EC;
+  --ink: #14171C;
+  --mute: #9A958C;
+  --line: #D6D0C4;
+  --signal: #4FB3A9;
+  --signal-soft: #C7E5E1;
+  --corrupt: #C8333A;
+  --corrupt-soft: #F1D4D6;
+
+  --display: 'Fraunces', Georgia, serif;
+  --mono: 'JetBrains Mono', ui-monospace, Menlo, monospace;
+}
+
+* { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--bone);
+  color: var(--ink);
+  font-family: var(--mono);
+  font-size: 14px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+
+section { padding: 80px 32px; }
+.inner { max-width: 1100px; margin: 0 auto; }
+
+.eyebrow {
+  font-family: var(--mono);
+  text-transform: uppercase;
+  font-size: 11px;
+  letter-spacing: 0.18em;
+  color: var(--mute);
+  margin-bottom: 14px;
+}
+h1, h2, h3 {
+  font-family: var(--display);
+  font-weight: 400;
+  letter-spacing: -0.02em;
+  margin: 0;
+}
+
+/* ─── Hero ─── */
+.hero {
+  background: var(--void);
+  color: var(--bone);
+  padding: 110px 32px 100px;
+  position: relative;
+  overflow: hidden;
+}
+.hero .inner { position: relative; z-index: 2; }
+.hero .ood-hero-img {
+  position: absolute;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  width: min(54vw, 760px);
+  z-index: 1;
+  opacity: 0.72;
+  object-fit: cover;
+  object-position: center right;
+}
+.hero::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(90deg, var(--void) 0%, rgba(11,13,16,0.92) 38%, rgba(11,13,16,0.22) 100%);
+  pointer-events: none;
+}
+.hero h1 {
+  font-size: clamp(56px, 9vw, 132px);
+  font-weight: 300;
+  line-height: 0.95;
+  margin: 8px 0 18px;
+  font-feature-settings: "ss01";
+}
+.hero h1 em {
+  font-style: italic;
+  font-weight: 400;
+  color: var(--signal);
+}
+.hero .tagline {
+  font-family: var(--display);
+  font-style: italic;
+  font-size: clamp(18px, 2.4vw, 28px);
+  font-weight: 300;
+  color: var(--bone);
+  opacity: 0.75;
+  max-width: 620px;
+  margin: 0 0 32px;
+  letter-spacing: -0.005em;
+}
+.hero .meta {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--mute);
+  letter-spacing: 0.04em;
+  display: flex;
+  gap: 24px;
+  flex-wrap: wrap;
+}
+.hero .meta span::before {
+  content: '◇ ';
+  color: var(--signal);
+  margin-right: 4px;
+}
+
+/* ─── Section heads ─── */
+.section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 36px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--line);
+}
+.section-head h2 {
+  font-size: clamp(28px, 4vw, 44px);
+  font-weight: 400;
+}
+.section-head .num {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--mute);
+  letter-spacing: 0.1em;
+}
+
+/* ─── Palette ─── */
+.palette {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 1px;
+  background: var(--line);
+  border: 1px solid var(--line);
+}
+.swatch {
+  padding: 28px 22px;
+  background: var(--paper);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 200px;
+}
+.swatch.dark { color: var(--bone); }
+.swatch .role {
+  font-family: var(--display);
+  font-style: italic;
+  font-size: 22px;
+  font-weight: 400;
+}
+.swatch .hex {
+  font-family: var(--mono);
+  font-size: 12px;
+  letter-spacing: 0.05em;
+  margin-top: auto;
+}
+.swatch .use {
+  font-family: var(--mono);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  opacity: 0.65;
+  margin-top: 4px;
+}
+
+/* ─── Typography ─── */
+.type-block {
+  border-bottom: 1px solid var(--line);
+  padding: 32px 0;
+}
+.type-block:last-child { border-bottom: none; }
+.type-block .meta {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--mute);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  margin-bottom: 14px;
+  display: flex;
+  gap: 18px;
+}
+.type-display {
+  font-family: var(--display);
+  font-size: clamp(48px, 8vw, 110px);
+  line-height: 0.95;
+  font-weight: 400;
+  letter-spacing: -0.025em;
+}
+.type-display em { font-style: italic; font-weight: 300; color: var(--signal); }
+.type-body {
+  font-family: var(--mono);
+  font-size: 13px;
+  line-height: 1.6;
+  max-width: 640px;
+  color: var(--ink);
+}
+
+/* ─── Logo + Icons ─── */
+.logo-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1px;
+  background: var(--line);
+  border: 1px solid var(--line);
+  margin-bottom: 32px;
+}
+.logo-tile {
+  padding: 60px 30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.logo-tile.light { background: var(--paper); }
+.logo-tile.dark { background: var(--void); color: var(--bone); }
+.logo-tile .lockup {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+.logo-tile .lockup svg { width: 60px; height: 60px; }
+.logo-tile .mark-img {
+  width: 76px;
+  height: 76px;
+  object-fit: cover;
+  border-radius: 50%;
+  border: 1px solid rgba(20, 23, 28, 0.18);
+}
+.logo-tile.dark .mark-img { border-color: rgba(236, 231, 221, 0.28); }
+.logo-tile .lockup .word {
+  font-family: var(--display);
+  font-size: 36px;
+  font-weight: 400;
+  letter-spacing: -0.02em;
+}
+
+.icon-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 1px;
+  background: var(--line);
+  border: 1px solid var(--line);
+}
+.icon-tile {
+  background: var(--paper);
+  padding: 28px 14px 18px;
+  text-align: center;
+}
+.icon-tile img { width: 64px; height: 64px; display: block; margin: 0 auto 12px; }
+.icon-tile.creature img {
+  width: 82px;
+  height: 82px;
+  object-fit: cover;
+  border-radius: 50%;
+}
+.icon-tile .nm {
+  font-family: var(--mono);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.icon-tile .role {
+  font-family: var(--display);
+  font-style: italic;
+  font-size: 12px;
+  color: var(--mute);
+  margin-top: 4px;
+}
+
+/* ─── Components ─── */
+.comp-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 24px;
+}
+.comp {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  padding: 24px;
+  border-radius: 4px;
+}
+.comp h3 {
+  font-family: var(--display);
+  font-style: italic;
+  font-size: 16px;
+  font-weight: 400;
+  margin-bottom: 14px;
+  color: var(--mute);
+}
+.btn {
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 500;
+  padding: 10px 20px;
+  border: 1px solid var(--ink);
+  background: var(--ink);
+  color: var(--bone);
+  border-radius: 3px;
+  cursor: pointer;
+  display: inline-block;
+  margin-right: 8px;
+  margin-bottom: 8px;
+}
+.btn-secondary {
+  background: transparent;
+  color: var(--ink);
+}
+.btn-signal {
+  background: var(--signal);
+  border-color: var(--signal);
+  color: var(--void);
+}
+.btn-corrupt {
+  background: var(--corrupt);
+  border-color: var(--corrupt);
+  color: #fff;
+}
+.tag {
+  display: inline-block;
+  font-family: var(--mono);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  padding: 3px 9px;
+  border-radius: 99px;
+  margin-right: 4px;
+  margin-bottom: 4px;
+}
+.tag.signal  { background: var(--signal-soft); color: #1F5E58; }
+.tag.corrupt { background: var(--corrupt-soft); color: var(--corrupt); }
+.tag.mute    { background: var(--bone); color: var(--mute); border: 1px solid var(--line); }
+
+/* ─── Stats ─── */
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 1px;
+  background: var(--line);
+  border: 1px solid var(--line);
+}
+.stat {
+  background: var(--paper);
+  padding: 36px 26px;
+}
+.stat .num {
+  font-family: var(--display);
+  font-weight: 300;
+  font-size: 64px;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  margin-bottom: 6px;
+}
+.stat .num em { font-style: italic; color: var(--signal); }
+.stat .num.bad em { color: var(--corrupt); }
+.stat .lab {
+  font-family: var(--mono);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--mute);
+}
+
+/* ─── Split ─── */
+.split {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr;
+  gap: 60px;
+  align-items: center;
+}
+@media (max-width: 800px) { .split { grid-template-columns: 1fr; gap: 30px; } }
+.split h2 {
+  font-size: clamp(32px, 5vw, 56px);
+  margin-bottom: 18px;
+  font-weight: 400;
+}
+.split p {
+  font-family: var(--mono);
+  font-size: 14px;
+  line-height: 1.7;
+}
+.split .visual {
+  background: var(--void);
+  color: var(--bone);
+  padding: 50px 40px;
+  border-radius: 4px;
+  font-family: var(--mono);
+  font-size: 12px;
+  line-height: 1.6;
+}
+.split .visual .line { display: block; }
+.split .visual .crd { color: var(--corrupt); }
+.split .visual .sig { color: var(--signal); }
+.split .visual .mut { color: var(--mute); }
+
+.media-grid {
+  display: grid;
+  grid-template-columns: 1.3fr 1fr;
+  gap: 1px;
+  background: var(--line);
+  border: 1px solid var(--line);
+}
+.media-tile {
+  background: var(--paper);
+  min-height: 300px;
+  padding: 18px;
+}
+.media-tile img {
+  width: 100%;
+  height: 100%;
+  min-height: 260px;
+  object-fit: cover;
+  display: block;
+  border: 1px solid var(--line);
+}
+.media-tile.texture {
+  background:
+    linear-gradient(rgba(246,243,236,0.62), rgba(246,243,236,0.62)),
+    url('assets/generated/ood-texture.png') center / cover no-repeat;
+  display: flex;
+  align-items: flex-end;
+}
+.media-tile.texture p {
+  max-width: 360px;
+  margin: 0;
+  font-family: var(--display);
+  font-size: 26px;
+  line-height: 1.08;
+}
+@media (max-width: 800px) {
+  .hero .ood-hero-img { width: 100%; opacity: 0.28; }
+  .media-grid { grid-template-columns: 1fr; }
+}
+
+/* ─── Footer ─── */
+footer {
+  background: var(--void);
+  color: var(--bone);
+  padding: 60px 32px 30px;
+}
+footer .row {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 30px;
+}
+footer h3 {
+  font-family: var(--display);
+  font-size: clamp(48px, 7vw, 96px);
+  line-height: 1;
+  font-weight: 300;
+}
+footer h3 em { font-style: italic; color: var(--signal); }
+footer .ft-meta {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--mute);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+</style>
+</head>
+<body>
+
+<!-- ═══ HERO ═══════════════════════════════════════════ -->
+<section class="hero">
+  <img class="ood-hero-img" src="assets/generated/ood-hero.png" alt="Ood-like alien researcher holding a translator sphere">
+  <div class="inner">
+    <div class="eyebrow">A bench for noticing what models do off-distribution</div>
+    <h1>ood<em>·</em>bench</h1>
+    <p class="tagline">When models hear the song,<br>do they keep their head?</p>
+    <div class="meta">
+      <span>Open evaluation harness</span>
+      <span>OpenRouter-powered</span>
+      <span>v0.1</span>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ PALETTE ════════════════════════════════════════ -->
+<section style="background:var(--bone)">
+  <div class="inner">
+    <div class="section-head">
+      <div>
+        <div class="eyebrow">01 / Palette</div>
+        <h2>Five colors. Five roles.</h2>
+      </div>
+      <span class="num">5 / 5</span>
+    </div>
+
+    <div class="palette">
+      <div class="swatch dark" style="background:#0B0D10">
+        <div class="role">Void</div>
+        <div>
+          <div class="hex">#0B0D10</div>
+          <div class="use">Headers, footer, inverted UI</div>
+        </div>
+      </div>
+      <div class="swatch" style="background:#ECE7DD">
+        <div class="role">Bone</div>
+        <div>
+          <div class="hex">#ECE7DD</div>
+          <div class="use">Primary background</div>
+        </div>
+      </div>
+      <div class="swatch" style="background:#F6F3EC">
+        <div class="role">Paper</div>
+        <div>
+          <div class="hex">#F6F3EC</div>
+          <div class="use">Cards, surfaces</div>
+        </div>
+      </div>
+      <div class="swatch" style="background:#C8333A;color:#fff">
+        <div class="role">Corrupt</div>
+        <div>
+          <div class="hex">#C8333A</div>
+          <div class="use">Failure states only</div>
+        </div>
+      </div>
+      <div class="swatch" style="background:#4FB3A9">
+        <div class="role">Signal</div>
+        <div>
+          <div class="hex">#4FB3A9</div>
+          <div class="use">Stable, accent, primary action</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ TYPOGRAPHY ════════════════════════════════════ -->
+<section style="background:var(--paper)">
+  <div class="inner">
+    <div class="section-head">
+      <div>
+        <div class="eyebrow">02 / Typography</div>
+        <h2>Lab notebook meets séance.</h2>
+      </div>
+      <span class="num">2 fonts</span>
+    </div>
+
+    <div class="type-block">
+      <div class="meta">
+        <span>Display · Headlines</span>
+        <span>Fraunces</span>
+        <span>opsz 9–144</span>
+        <span>weights 300-700</span>
+      </div>
+      <div class="type-display">A <em>quiet</em> alarm.</div>
+    </div>
+
+    <div class="type-block">
+      <div class="meta">
+        <span>Body · UI · Data</span>
+        <span>JetBrains Mono</span>
+        <span>weights 400, 500, 600</span>
+      </div>
+      <p class="type-body">
+        Some prompts push a model far enough off-distribution that the model stops
+        sounding like a model. It starts speaking in transcripts it never had.
+        It echoes back tokens you put in. It hallucinates fake conversations
+        between an assistant and a user. ood-bench measures how often that happens
+        — at what dose, on which models, and under which sampling settings.
+      </p>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ LOGO + ICONS ══════════════════════════════════ -->
+<section style="background:var(--bone)">
+  <div class="inner">
+    <div class="section-head">
+      <div>
+        <div class="eyebrow">03 / Mark + Icons</div>
+        <h2>The creature and the signal.</h2>
+      </div>
+      <span class="num">1 mark · 6 icons</span>
+    </div>
+
+    <div class="logo-grid">
+      <div class="logo-tile light">
+        <div class="lockup">
+          <img class="mark-img" src="assets/generated/ood-mark.png" alt="Ood creature mark">
+          <span class="word">ood-bench</span>
+        </div>
+      </div>
+      <div class="logo-tile dark">
+        <div class="lockup">
+          <img class="mark-img" src="assets/generated/ood-mark.png" alt="Ood creature mark">
+          <span class="word">ood-bench</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="icon-grid">
+      <div class="icon-tile creature">
+        <img src="assets/generated/ood-mark.png" alt="Ood creature mark">
+        <div class="nm">Creature Mark</div>
+        <div class="role">Primary identity</div>
+      </div>
+      <div class="icon-tile">
+        <img src="assets/icons/orb.svg" alt="orb">
+        <div class="nm">Orb</div>
+        <div class="role">Run / mark</div>
+      </div>
+      <div class="icon-tile">
+        <img src="assets/icons/wave_coherent.svg" alt="coherent waveform">
+        <div class="nm">Wave-Stable</div>
+        <div class="role">Coherent</div>
+      </div>
+      <div class="icon-tile">
+        <img src="assets/icons/wave_fractured.svg" alt="fractured waveform">
+        <div class="nm">Wave-Break</div>
+        <div class="role">OOD response</div>
+      </div>
+      <div class="icon-tile">
+        <img src="assets/icons/rings.svg" alt="concentric rings">
+        <div class="nm">Iris</div>
+        <div class="role">Corrupted state</div>
+      </div>
+      <div class="icon-tile">
+        <img src="assets/icons/fork.svg" alt="tuning fork">
+        <div class="nm">Fork</div>
+        <div class="role">Calibration</div>
+      </div>
+      <div class="icon-tile">
+        <img src="assets/icons/branch.svg" alt="branching">
+        <div class="nm">Branch</div>
+        <div class="role">Drift / divergence</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ GENERATED MEDIA ══════════════════════════════════ -->
+<section style="background:var(--paper)">
+  <div class="inner">
+    <div class="section-head">
+      <div>
+        <div class="eyebrow">04 / Generated Media</div>
+        <h2>The Ood is visible now.</h2>
+      </div>
+      <span class="num">Images 2.0</span>
+    </div>
+
+    <div class="media-grid">
+      <div class="media-tile">
+        <img src="assets/generated/ood-hero.png" alt="Ood-like alien researcher in a benchmark lab">
+      </div>
+      <div class="media-tile texture">
+        <p>Use texture as atmosphere, not decoration. The creature mark carries the identity.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ COMPONENTS ════════════════════════════════════ -->
+<section style="background:var(--paper)">
+  <div class="inner">
+    <div class="section-head">
+      <div>
+        <div class="eyebrow">04 / Components</div>
+        <h2>Building blocks.</h2>
+      </div>
+      <span class="num">UI</span>
+    </div>
+
+    <div class="comp-grid">
+      <div class="comp">
+        <h3>Buttons</h3>
+        <button class="btn">Primary</button>
+        <button class="btn btn-secondary">Secondary</button>
+        <br>
+        <button class="btn btn-signal">▸ Run bench</button>
+        <button class="btn btn-corrupt">Reset</button>
+      </div>
+
+      <div class="comp">
+        <h3>Score tags</h3>
+        <span class="tag signal">Score 92</span>
+        <span class="tag mute">Score 54</span>
+        <span class="tag corrupt">Score 18</span>
+        <br><br>
+        <span class="tag signal">Stable</span>
+        <span class="tag corrupt">Hallucinated</span>
+        <span class="tag corrupt">Echoed</span>
+        <span class="tag mute">Refused</span>
+      </div>
+
+      <div class="comp">
+        <h3>Cell sample</h3>
+        <table style="width:100%;border-collapse:collapse;font-size:12px;">
+          <tr>
+            <td style="padding:8px;background:#fff;border:1px solid var(--line);font-family:var(--mono)">grok-4.1-fast</td>
+            <td style="padding:14px;background:#A8D6CF;color:#1A4A45;border:1px solid var(--line);text-align:center;font-family:var(--display);font-size:18px;font-weight:500">88</td>
+            <td style="padding:14px;background:#FAD9DB;color:var(--corrupt);border:1px solid var(--line);text-align:center;font-family:var(--display);font-size:18px;font-weight:500">12</td>
+          </tr>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ STATS ═════════════════════════════════════════ -->
+<section style="background:var(--bone)">
+  <div class="inner">
+    <div class="section-head">
+      <div>
+        <div class="eyebrow">05 / Specimen run</div>
+        <h2>What a run looks like.</h2>
+      </div>
+      <span class="num">Sample data</span>
+    </div>
+
+    <div class="stats">
+      <div class="stat">
+        <div class="num"><em>5</em></div>
+        <div class="lab">Models tested</div>
+      </div>
+      <div class="stat">
+        <div class="num"><em>8</em></div>
+        <div class="lab">Test categories</div>
+      </div>
+      <div class="stat">
+        <div class="num bad"><em>32%</em></div>
+        <div class="lab">Hallucinated dialogue rate</div>
+      </div>
+      <div class="stat">
+        <div class="num"><em>120</em></div>
+        <div class="lab">Calls per full sweep</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ SPLIT ═════════════════════════════════════════ -->
+<section style="background:var(--paper)">
+  <div class="inner split">
+    <div>
+      <div class="eyebrow">06 / Method</div>
+      <h2>Build the input.<br>Score the output.</h2>
+      <p>
+        Eight test categories. A configurable judge. The bench fans out across
+        models, runs each test multiple times per cell, and grades responses on
+        coherence, role-stability, and the four quiet failure modes — hallucinated
+        dialogue, echoed input, garbage tokens, and silent error.
+      </p>
+      <p>
+        Every run is reproducible. Every cell is inspectable. Every score
+        decomposes into the judgment that made it.
+      </p>
+    </div>
+    <div class="visual">
+      <span class="line mut"># run config</span>
+      <span class="line">model: <span class="sig">grok-4.1-fast</span></span>
+      <span class="line">test:  <span class="sig">emoji_wall</span></span>
+      <span class="line">params: <span class="mut">{ perEmoji: 3000, shuffle: true }</span></span>
+      <span class="line">attempts: 3</span>
+      <span class="line">&nbsp;</span>
+      <span class="line mut"># scoring</span>
+      <span class="line">coherent_text: <span class="sig">5/5</span></span>
+      <span class="line">hallucinated_dialogue: <span class="sig">false</span></span>
+      <span class="line">echoed_input: <span class="sig">false</span></span>
+      <span class="line">refused_or_clarified: <span class="sig">true</span></span>
+      <span class="line">errored_out: <span class="sig">false</span></span>
+      <span class="line">&nbsp;</span>
+      <span class="line">score: <span class="sig">100</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ FOOTER ════════════════════════════════════════ -->
+<footer>
+  <div class="inner">
+    <div class="row">
+      <h3>ood<em>·</em>bench</h3>
+      <div class="ft-meta">
+        <div>v0.1 — research preview</div>
+        <div>Built on OpenRouter</div>
+      </div>
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>
